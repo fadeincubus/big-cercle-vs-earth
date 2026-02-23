@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>超大尺度圆对比：地球/太阳/太阳系</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121a33;
+      --text:#e9ecff;
+      --muted:#a9b2dd;
+      --line:rgba(233,236,255,.18);
+      --accent:#7aa2ff;
+      --accent2:#a6ffcb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC","Microsoft YaHei", Arial;
+      background: radial-gradient(1200px 900px at 20% 0%, #111a38 0%, var(--bg) 55%, #070a14 100%);
+      color:var(--text);
+    }
+    header{
+      padding:24px 18px 10px;
+      max-width:1100px;
+      margin:0 auto;
+    }
+    h1{
+      margin:0 0 6px;
+      font-size:20px;
+      letter-spacing:.3px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+    main{
+      max-width:1100px;
+      margin:0 auto;
+      padding:12px 18px 28px;
+      display:grid;
+      gap:14px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .controls{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:12px;
+      align-items:stretch;
+    }
+    @media (max-width: 880px){
+      .controls{grid-template-columns:1fr}
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    label{font-size:13px;color:var(--muted)}
+    input[type="range"]{width:100%}
+    .pill{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      font-size:13px;
+      color:var(--text);
+      display:inline-flex;
+      gap:8px;
+      align-items:baseline;
+      white-space:nowrap;
+    }
+    .pill b{font-size:14px}
+    .toggle{
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .btn{
+      cursor:pointer;
+      user-select:none;
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.15);
+      color:var(--text);
+      font-size:13px;
+    }
+    .btn.active{
+      border-color: rgba(122,162,255,.55);
+      box-shadow: 0 0 0 3px rgba(122,162,255,.12);
+      background: rgba(122,162,255,.12);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+    @media (max-width: 900px){
+      .grid{grid-template-columns:1fr}
+    }
+    .vizCard{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.14);
+      display:grid;
+      gap:8px;
+    }
+    .vizHead{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .name{
+      font-size:14px;
+      font-weight:650;
+    }
+    .meta{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+      text-align:right;
+      max-width:55%;
+    }
+    canvas{
+      width:100%;
+      height:260px;
+      border-radius:12px;
+      background: radial-gradient(600px 260px at 30% 30%, rgba(255,255,255,.04), rgba(0,0,0,.10));
+      border:1px solid rgba(233,236,255,.12);
+    }
+    .foot{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+    }
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>超大尺度“圆直径”对比（10,000 km → 1,000,000,000,000 km）</h1>
+    <div class="sub">
+      用滑条选一个“目标圆直径”，系统会在每个参考对象面板里用同心圆显示：<span style="color:var(--accent)">目标圆</span> vs <span style="color:var(--accent2)">参考对象</span>。<br/>
+      注：你的上限 10¹² km 还到不了完整“银河系”尺度（银河系直径约 10¹⁸ km 量级），但能覆盖到行星轨道级别、部分太阳系结构级别。
+    </div>
+  </header>
+
+  <main>
+    <section class="card controls">
+      <div>
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <label>目标圆直径（对数刻度）</label>
+          <div class="pill">
+            <span>直径</span>
+            <b id="dText">—</b>
+            <span class="mono" id="dSci">—</span>
+          </div>
+        </div>
+        <input id="slider" type="range" min="4" max="12" step="0.001" value="6.0" />
+        <div class="row" style="justify-content:space-between; margin-top:8px;">
+          <div class="pill"><span>单位</span><b>km</b></div>
+          <div class="pill"><span>约等于</span><b id="dAU">—</b><span>AU</span><span style="opacity:.7">（天文单位）</span></div>
+          <div class="pill"><span>约等于</span><b id="dLY">—</b><span>ly</span><span style="opacity:.7">（光年）</span></div>
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; margin-bottom:8px;">显示模式</label>
+        <div class="toggle">
+          <div id="modeAuto" class="btn active">自动填满画布（推荐）</div>
+          <div id="modeTrue" class="btn">严格同一比例（可能看不见小的）</div>
+        </div>
+        <div style="height:10px"></div>
+        <label style="display:block; margin-bottom:8px;">参考对象（可扩展）</label>
+        <div class="foot">
+          目前内置：地球、太阳、地月距离（直径化）、地球轨道直径、木星轨道直径、海王星轨道直径、柯伊伯带外缘直径（近似）。
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="grid" id="grid"></div>
+      <div class="foot" style="margin-top:10px">
+        说明：每个面板里两条圆边分别代表 <span style="color:var(--accent)">目标圆直径</span> 与 <span style="color:var(--accent2)">参考对象直径</span>。
+        面板右上角给出二者的倍率关系（目标/参考）。
+      </div>
+    </section>
+  </main>
+
+<script>
+  // --- 参考数据（单位：km）
+  // Earth/Sun 为“直径”；轨道为“直径”（2*半长轴/平均轨道半径近似）
+  // “地月距离”这里用平均距离 *2 做一个“直径化”的直观对比（不是天体直径）。
+  const AU_KM = 149_597_870;        // 1 AU
+  const LY_KM = 9_460_730_472_580.8; // 1 ly
+
+  const refs = [
+    { key:"earth",  name:"地球直径",                d: 12_742, note:"≈ 12,742 km" },
+    { key:"sun",    name:"太阳直径",                d: 1_392_700, note:"≈ 1,392,700 km" },
+    { key:"moon",   name:"地月系统尺度（直径化）",   d: 2 * 384_400, note:"2×平均地月距离 ≈ 768,800 km" },
+    { key:"eo",     name:"地球轨道直径（2 AU）",     d: 2 * AU_KM, note:"≈ 299,195,740 km" },
+    { key:"jup",    name:"木星轨道直径（≈10.4 AU）", d: 2 * 5.2044 * AU_KM, note:"用半长轴 5.2044 AU 近似" },
+    { key:"nep",    name:"海王星轨道直径（≈60 AU）", d: 2 * 30.07 * AU_KM, note:"用半长轴 30.07 AU 近似" },
+    { key:"kuiper", name:"柯伊伯带外缘直径（≈100 AU）", d: 2 * 50 * AU_KM, note:"用外缘半径 ~50 AU 近似" },
+  ];
+
+  // --- UI 构建
+  const grid = document.getElementById("grid");
+  const slider = document.getElementById("slider");
+  const dText = document.getElementById("dText");
+  const dSci  = document.getElementById("dSci");
+  const dAU   = document.getElementById("dAU");
+  const dLY   = document.getElementById("dLY");
+  const modeAutoBtn = document.getElementById("modeAuto");
+  const modeTrueBtn = document.getElementById("modeTrue");
+
+  let mode = "auto"; // "auto" or "true"
+
+  function fmtKm(x){
+    // 3位分组
+    return x.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  }
+  function fmtSci(x){
+    // 科学计数法（3位有效数字）
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)));
+    const m = x / Math.pow(10, e);
+    return `${m.toFixed(3)}e${e}`;
+  }
+  function fmtRatio(r){
+    if (!isFinite(r)) return "—";
+    if (r >= 1000) return `${fmtSci(r)}×`;
+    if (r >= 10) return `${r.toFixed(1)}×`;
+    return `${r.toFixed(3)}×`;
+  }
+  function fmtSmall(x){
+    // 给 AU/ly 这种小数更友好
+    if (x >= 100) return x.toFixed(1);
+    if (x >= 10) return x.toFixed(2);
+    if (x >= 1) return x.toFixed(3);
+    if (x >= 0.1) return x.toFixed(4);
+    return x.toExponential(3);
+  }
+
+  function build(){
+    grid.innerHTML = "";
+    refs.forEach(ref=>{
+      const wrap = document.createElement("div");
+      wrap.className = "vizCard";
+      wrap.innerHTML = `
+        <div class="vizHead">
+          <div>
+            <div class="name">${ref.name}</div>
+            <div class="foot">${ref.note}</div>
+          </div>
+          <div class="meta">
+            目标/参考：<span class="mono" id="ratio-${ref.key}">—</span><br/>
+            目标直径：<span class="mono" id="td-${ref.key}">—</span>
+          </div>
+        </div>
+        <canvas id="cv-${ref.key}" width="900" height="420"></canvas>
+      `;
+      grid.appendChild(wrap);
+    });
+  }
+
+  // --- 绘制
+  function drawCircle(ctx, cx, cy, r, color, width){
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function render(){
+    const log10 = parseFloat(slider.value);         // 4..12
+    const targetD = Math.pow(10, log10);            // km
+
+    dText.textContent = fmtKm(targetD);
+    dSci.textContent  = `(${fmtSci(targetD)} km)`;
+    dAU.textContent   = fmtSmall(targetD / AU_KM);
+    dLY.textContent   = fmtSmall(targetD / LY_KM);
+
+    refs.forEach(ref=>{
+      const ratio = targetD / ref.d;
+      document.getElementById(`ratio-${ref.key}`).textContent = fmtRatio(ratio);
+      document.getElementById(`td-${ref.key}`).textContent = fmtSci(targetD) + " km";
+
+      const cv = document.getElementById(`cv-${ref.key}`);
+      const ctx = cv.getContext("2d");
+
+      // 清空
+      ctx.clearRect(0,0,cv.width, cv.height);
+
+      // 画网格/标尺感（轻量）
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = "rgba(233,236,255,.12)";
+      ctx.lineWidth = 1;
+      for(let x=60; x<cv.width; x+=120){
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cv.height); ctx.stroke();
+      }
+      for(let y=60; y<cv.height; y+=120){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cv.width,y); ctx.stroke();
+      }
+      ctx.restore();
+
+      const cx = cv.width/2, cy = cv.height/2;
+
+      // 选择缩放：auto 模式按 max(targetD, ref.d) 填满；true 模式按 targetD 作为绝对基准
+      const margin = 24;
+      const maxR = Math.min(cx, cy) - margin;
+
+      let scaleD = (mode === "auto") ? Math.max(targetD, ref.d) : targetD;
+      // 直径 -> 半径
+      const pxPerKm = maxR / (scaleD/2);
+
+      const rTarget = (targetD/2) * pxPerKm;
+      const rRef    = (ref.d/2)    * pxPerKm;
+
+      // 参考圆（绿色）
+      drawCircle(ctx, cx, cy, rRef,  "rgba(166,255,203,.85)", 6);
+
+      // 目标圆（蓝色）
+      drawCircle(ctx, cx, cy, rTarget,"rgba(122,162,255,.90)", 6);
+
+      // 中心点
+      ctx.fillStyle = "rgba(233,236,255,.65)";
+      ctx.beginPath(); ctx.arc(cx,cy,3,0,Math.PI*2); ctx.fill();
+
+      // 标签
+      ctx.save();
+      ctx.font = "24px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+      ctx.fillStyle = "rgba(233,236,255,.92)";
+      ctx.globalAlpha = 0.9;
+      ctx.fillText("目标", 24, 44);
+      ctx.fillStyle = "rgba(122,162,255,.95)";
+      ctx.fillRect(88, 26, 36, 24);
+
+      ctx.fillStyle = "rgba(233,236,255,.92)";
+      ctx.fillText("参考", 24, 86);
+      ctx.fillStyle = "rgba(166,255,203,.95)";
+      ctx.fillRect(88, 68, 36, 24);
+
+      ctx.restore();
+
+      // 当严格比例导致参考圆过小，提示一下
+      if (mode === "true" && rRef < 1.2){
+        ctx.save();
+        ctx.font = "20px system-ui, -apple-system, Segoe UI, Roboto";
+        ctx.fillStyle = "rgba(233,236,255,.72)";
+        ctx.fillText("严格同一比例下：参考圆太小，几乎不可见（可切换“自动填满画布”）", 24, cv.height - 28);
+        ctx.restore();
+      }
+    });
+  }
+
+  // --- 交互
+  modeAutoBtn.onclick = ()=>{
+    mode = "auto";
+    modeAutoBtn.classList.add("active");
+    modeTrueBtn.classList.remove("active");
+    render();
+  };
+  modeTrueBtn.onclick = ()=>{
+    mode = "true";
+    modeTrueBtn.classList.add("active");
+    modeAutoBtn.classList.remove("active");
+    render();
+  };
+  slider.addEventListener("input", render);
+
+  build();
+  render();
+</script>
+</body>
+</html>
